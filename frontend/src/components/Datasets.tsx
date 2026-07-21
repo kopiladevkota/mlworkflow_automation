@@ -1,3 +1,5 @@
+// frontend/src/components/Datasets.tsx - Complete working version
+
 import React, { useState, useEffect } from 'react';
 import {
     Box,
@@ -28,15 +30,13 @@ import {
     IconButton as MuiIconButton,
     Menu,
     MenuItem as MuiMenuItem,
-    Avatar,
+    Snackbar,
 } from '@mui/material';
-import {
-    Add as AddIcon,
-    Delete as DeleteIcon,
-    CloudUpload as UploadIcon,
-    ArrowBack as ArrowBackIcon,
-    AccountCircle,
-} from '@mui/icons-material';
+import AddIcon from '@mui/icons-material/Add';
+import DeleteIcon from '@mui/icons-material/Delete';
+import CloudUploadIcon from '@mui/icons-material/CloudUpload';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import AccountCircleIcon from '@mui/icons-material/AccountCircle';
 import { useNavigate } from 'react-router-dom';
 import { getDatasets, createDataset, deleteDataset, getProjects, logout } from '../api/client';
 
@@ -63,8 +63,18 @@ function Datasets() {
     const [datasets, setDatasets] = useState<Dataset[]>([]);
     const [projects, setProjects] = useState<Project[]>([]);
     const [loading, setLoading] = useState(true);
+    const [uploading, setUploading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [openDialog, setOpenDialog] = useState(false);
+    const [snackbar, setSnackbar] = useState<{
+        open: boolean;
+        message: string;
+        severity: 'success' | 'error' | 'info' | 'warning';
+    }>({
+        open: false,
+        message: '',
+        severity: 'info',
+    });
     const [formData, setFormData] = useState({
         name: '',
         project: '',
@@ -109,37 +119,103 @@ function Datasets() {
     const handleOpenDialog = () => {
         setOpenDialog(true);
         setFormData({ name: '', project: '', description: '', file: null });
+        setError(null);
     };
 
     const handleCloseDialog = () => {
         setOpenDialog(false);
         setFormData({ name: '', project: '', description: '', file: null });
+        setError(null);
     };
 
     const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         if (event.target.files && event.target.files[0]) {
-            setFormData({ ...formData, file: event.target.files[0] });
+            const file = event.target.files[0];
+            console.log('📁 File selected:', file.name, file.size, 'bytes');
+            setFormData({ ...formData, file: file });
+            setError(null);
+        } else {
+            console.log('⚠️ No file selected');
         }
     };
 
     const handleSubmit = async () => {
-        if (!formData.name || !formData.project || !formData.file) {
-            setError('Please fill in all required fields');
+        console.log('🔍 Form data before submit:', {
+            name: formData.name,
+            project: formData.project,
+            description: formData.description,
+            file: formData.file ? formData.file.name : 'No file'
+        });
+
+        // Validate required fields
+        if (!formData.name || formData.name.trim() === '') {
+            setError('Please enter a dataset name');
+            return;
+        }
+
+        if (!formData.project || formData.project === '') {
+            setError('Please select a project');
+            return;
+        }
+
+        if (!formData.file) {
+            setError('Please select a file to upload');
             return;
         }
 
         try {
+            setUploading(true);
+            setError(null);
+            
+            // Create FormData - THIS IS THE IMPORTANT PART
             const data = new FormData();
-            data.append('name', formData.name);
+            data.append('name', formData.name.trim());
             data.append('project', formData.project);
             data.append('description', formData.description || '');
-            data.append('file', formData.file);
+            data.append('file', formData.file); // ← THIS MUST BE SENT
+            data.append('rows', '0');
+            data.append('columns', '0');
 
-            await createDataset(data);
+            console.log('📤 Sending upload request...');
+            console.log('  Name:', formData.name);
+            console.log('  Project:', formData.project);
+            console.log('  File:', formData.file.name);
+            console.log('  File size:', formData.file.size);
+            console.log('  File type:', formData.file.type);
+
+            // Log FormData contents
+            for (let [key, value] of data.entries()) {
+                if (value instanceof File) {
+                    console.log(`  ${key}: ${value.name} (${value.size} bytes)`);
+                } else {
+                    console.log(`  ${key}: ${value}`);
+                }
+            }
+
+            const response = await createDataset(data);
+            console.log('✅ Upload response:', response.data);
+            
             handleCloseDialog();
             fetchData();
+            setSnackbar({
+                open: true,
+                message: '✅ Dataset uploaded successfully!',
+                severity: 'success',
+            });
         } catch (err: any) {
-            setError(err.message || 'Failed to upload dataset');
+            console.error('❌ Upload error:', err);
+            console.error('  Response:', err.response);
+            console.error('  Data:', err.response?.data);
+            
+            const errorMsg = err.response?.data?.detail || err.response?.data?.message || err.message || 'Failed to upload dataset';
+            setError(errorMsg);
+            setSnackbar({
+                open: true,
+                message: `❌ Upload failed: ${errorMsg}`,
+                severity: 'error',
+            });
+        } finally {
+            setUploading(false);
         }
     };
 
@@ -148,6 +224,11 @@ function Datasets() {
             try {
                 await deleteDataset(id);
                 fetchData();
+                setSnackbar({
+                    open: true,
+                    message: '🗑️ Dataset deleted successfully',
+                    severity: 'info',
+                });
             } catch (err: any) {
                 setError(err.message || 'Failed to delete dataset');
             }
@@ -156,7 +237,7 @@ function Datasets() {
 
     if (loading) {
         return (
-            <Box display="flex" justifyContent="center" alignItems="center" minHeight="100vh">
+            <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '100vh' }}>
                 <CircularProgress />
             </Box>
         );
@@ -166,19 +247,19 @@ function Datasets() {
         <Box sx={{ flexGrow: 1 }}>
             <AppBar position="static">
                 <Toolbar>
-                    <IconButton color="inherit" onClick={() => navigate('/')}>
+                    <MuiIconButton color="inherit" onClick={() => navigate('/')}>
                         <ArrowBackIcon />
-                    </IconButton>
+                    </MuiIconButton>
                     <Typography variant="h6" component="div" sx={{ flexGrow: 1 }}>
                         Datasets
                     </Typography>
-                    <IconButton
+                    <MuiIconButton
                         size="large"
                         onClick={handleMenu}
                         color="inherit"
                     >
-                        <AccountCircle />
-                    </IconButton>
+                        <AccountCircleIcon />
+                    </MuiIconButton>
                     <Menu
                         anchorEl={anchorEl}
                         open={Boolean(anchorEl)}
@@ -200,7 +281,7 @@ function Datasets() {
                     </Alert>
                 )}
 
-                <Box display="flex" justifyContent="space-between" alignItems="center" sx={{ mb: 3 }}>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
                     <Typography variant="h4">Datasets</Typography>
                     <Button
                         variant="contained"
@@ -263,6 +344,11 @@ function Datasets() {
                 <Dialog open={openDialog} onClose={handleCloseDialog} maxWidth="sm" fullWidth>
                     <DialogTitle>Upload Dataset</DialogTitle>
                     <DialogContent>
+                        {error && (
+                            <Alert severity="error" sx={{ mb: 2, mt: 1 }}>
+                                {error}
+                            </Alert>
+                        )}
                         <TextField
                             autoFocus
                             margin="dense"
@@ -279,11 +365,15 @@ function Datasets() {
                                 onChange={(e) => setFormData({ ...formData, project: e.target.value })}
                                 label="Project"
                             >
-                                {projects.map((project) => (
-                                    <MenuItem key={project.id} value={project.id}>
-                                        {project.name}
-                                    </MenuItem>
-                                ))}
+                                {projects.length === 0 ? (
+                                    <MenuItem disabled>No projects available</MenuItem>
+                                ) : (
+                                    projects.map((project) => (
+                                        <MenuItem key={project.id} value={project.id}>
+                                            {project.name}
+                                        </MenuItem>
+                                    ))
+                                )}
                             </Select>
                         </FormControl>
                         <TextField
@@ -298,32 +388,55 @@ function Datasets() {
                         <Button
                             variant="outlined"
                             component="label"
-                            startIcon={<UploadIcon />}
+                            startIcon={<CloudUploadIcon />}
                             fullWidth
                             sx={{ mt: 2 }}
+                            disabled={uploading}
                         >
-                            Choose File
+                            {uploading ? 'Uploading...' : 'Choose CSV File'}
                             <input
                                 type="file"
                                 hidden
-                                accept=".csv,.xlsx,.xls,.json"
+                                accept=".csv"
                                 onChange={handleFileChange}
+                                disabled={uploading}
                             />
                         </Button>
                         {formData.file && (
-                            <Typography variant="caption" display="block" sx={{ mt: 1 }}>
-                                Selected: {formData.file.name}
+                            <Typography variant="caption" sx={{ display: 'block', mt: 1 }}>
+                                ✅ Selected: {formData.file.name} ({(formData.file.size / 1024).toFixed(2)} KB)
                             </Typography>
                         )}
                     </DialogContent>
                     <DialogActions>
-                        <Button onClick={handleCloseDialog}>Cancel</Button>
-                        <Button onClick={handleSubmit} variant="contained">
-                            Upload
+                        <Button onClick={handleCloseDialog} disabled={uploading}>Cancel</Button>
+                        <Button 
+                            onClick={handleSubmit} 
+                            variant="contained" 
+                            disabled={uploading || !formData.name || !formData.project || !formData.file}
+                            startIcon={uploading ? <CircularProgress size={20} /> : null}
+                        >
+                            {uploading ? 'Uploading...' : 'Upload'}
                         </Button>
                     </DialogActions>
                 </Dialog>
             </Container>
+
+            <Snackbar
+                open={snackbar.open}
+                autoHideDuration={6000}
+                onClose={() => setSnackbar(prev => ({ ...prev, open: false }))}
+                anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+            >
+                <Alert 
+                    onClose={() => setSnackbar(prev => ({ ...prev, open: false }))} 
+                    severity={snackbar.severity}
+                    variant="filled"
+                    sx={{ width: '100%' }}
+                >
+                    {snackbar.message}
+                </Alert>
+            </Snackbar>
         </Box>
     );
 }

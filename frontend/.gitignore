@@ -21,3 +21,28 @@
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+# backend/exports/csv
+# backend/media/datasets
+
+# ============================================
+# AUTO ML AGENT - EXCLUDE DATA FILES
+# ============================================
+
+# Database
+*.sqlite3
+*.db
+db.sqlite3
+
+# Media files (uploaded datasets)
+backend/media/
+media/
+*.csv
+*.xlsx
+*.xls
+*.json
+
+# Exported CSV files
+backend/exports/
+exports/
+*.pkl
+*.joblib

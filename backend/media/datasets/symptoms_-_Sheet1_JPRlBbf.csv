@@ -1,0 +1,11 @@
+symptom,description,probability,cause,solution
+stomach pain,My stomach is paining after eating,0.85,Food poisoning,Visit a doctor immediately
+headache,I have a slight headache,0.8,Lack of sleep,Take rest for 2 hours
+fever,Feeling very hot and tired,0.7,Viral infection,Take paracetamol and rest
+cough,Persistent dry cough,0.65,Allergy or pollution,Use cough syrup and avoid smoke
+body ache,Muscle pain and weakness,0.6,Overexertion or flu,Take warm bath and rest
+nausea,Feeling like vomiting,0.55,Stomach infection,Drink ORS and consult doctor
+cold,Runny nose and sneezing,0.5,Seasonal allergy,Take antihistamine and rest
+sore throat,Throat pain while swallowing,0.45,Viral infection,Gargle with salt water and rest
+fatigue,Extreme tiredness and weakness,0.4,Lack of nutrition,Eat healthy food and take supplements
+dizziness,Feeling dizzy when standing,0.35,Low blood pressure,Drink water and sit down immediately

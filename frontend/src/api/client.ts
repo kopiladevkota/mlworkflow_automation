@@ -19,6 +19,19 @@ api.interceptors.request.use((config) => {
     return config;
 });
 
+// Handle 401 responses
+api.interceptors.response.use(
+    (response) => response,
+    (error) => {
+        if (error.response?.status === 401) {
+            localStorage.removeItem('access_token');
+            localStorage.removeItem('refresh_token');
+            window.location.href = '/login';
+        }
+        return Promise.reject(error);
+    }
+);
+
 // Auth functions
 export const login = async (username: string, password: string): Promise<any> => {
     const response: AxiosResponse = await api.post('/token/', { username, password });
@@ -30,6 +43,7 @@ export const login = async (username: string, password: string): Promise<any> =>
 export const logout = (): void => {
     localStorage.removeItem('access_token');
     localStorage.removeItem('refresh_token');
+    window.location.href = '/login';
 };
 
 export const isAuthenticated = (): boolean => {
@@ -47,13 +61,59 @@ export const deleteProject = (id: number): Promise<AxiosResponse> => api.delete(
 
 // Dataset APIs
 export const getDatasets = (): Promise<AxiosResponse> => api.get('/datasets/');
-export const createDataset = (data: any): Promise<AxiosResponse> => api.post('/datasets/', data);
+// src/api/client.ts - Update createDataset function
+
+// src/api/client.ts - Replace createDataset
+
+// frontend/src/api/client.ts - createDataset function
+
+export const createDataset = (data: FormData): Promise<AxiosResponse> => {
+    console.log('📤 createDataset called with FormData');
+    
+    // Log FormData contents
+    for (let [key, value] of data.entries()) {
+        if (value instanceof File) {
+            console.log(`  ${key}: ${value.name} (${value.size} bytes)`);
+        } else {
+            console.log(`  ${key}: ${value}`);
+        }
+    }
+    
+    return api.post('/datasets/', data, {
+        headers: {
+            'Content-Type': 'multipart/form-data',
+        },
+    });
+};
 export const getDataset = (id: number): Promise<AxiosResponse> => api.get(`/datasets/${id}/`);
 export const deleteDataset = (id: number): Promise<AxiosResponse> => api.delete(`/datasets/${id}/`);
 
 // Model APIs
 export const getModels = (): Promise<AxiosResponse> => api.get('/models/');
-export const createModel = (data: any): Promise<AxiosResponse> => api.post('/models/', data);
+// frontend/src/api/client.ts - Update createModel
+
+export const createModel = (data: any): Promise<AxiosResponse> => {
+    console.log('📤 Creating model with data:', data);
+    
+    // Parse features if it's a string
+    let features = data.features;
+    if (typeof features === 'string') {
+        features = features.split(',').map(f => f.trim()).filter(f => f);
+    }
+    
+    const payload = {
+        name: data.name,
+        model_type: data.model_type,
+        project: parseInt(data.project),
+        dataset: parseInt(data.dataset),  // Ensure this is sent as integer
+        target_column: data.target_column,
+        features: features,
+        status: data.status || 'pending',
+    };
+    
+    console.log('📤 Sending payload:', payload);
+    return api.post('/models/', payload);
+};
 export const getModel = (id: number): Promise<AxiosResponse> => api.get(`/models/${id}/`);
 export const deleteModel = (id: number): Promise<AxiosResponse> => api.delete(`/models/${id}/`);
 
@@ -63,5 +123,33 @@ export const startTraining = (modelId: number): Promise<AxiosResponse> =>
 export const getTrainingJobs = (): Promise<AxiosResponse> => api.get('/training-jobs/');
 export const makePrediction = (modelId: number, features: number[]): Promise<AxiosResponse> => 
     api.post('/predict/', { model_id: modelId, features });
+
+// ============ NEW AI-POWERED APIS ============
+export const startAIPipeline = (modelId: number): Promise<AxiosResponse> => {
+    console.log('Starting AI pipeline for model:', modelId);
+    return api.post('/ai-pipeline/', { model_id: modelId });
+};
+// frontend/src/api/client.ts - Add these functions
+
+export const downloadCSVResults = (modelId: number): Promise<Blob> => {
+    return api.get(`/models/${modelId}/download-csv/`, {
+        responseType: 'blob',
+    }).then(response => response.data);
+};
+
+export const downloadMetricsCSV = (modelId: number): Promise<Blob> => {
+    return api.get(`/models/${modelId}/download-metrics/`, {
+        responseType: 'blob',
+    }).then(response => response.data);
+};
+
+export const downloadImportanceCSV = (modelId: number): Promise<Blob> => {
+    return api.get(`/models/${modelId}/download-importance/`, {
+        responseType: 'blob',
+    }).then(response => response.data);
+};
+
+export const getAIPipelineStatus = (taskId: string): Promise<AxiosResponse> => 
+    api.get(`/ai-pipeline-status/${taskId}/`);
 
 export default api;

@@ -1,0 +1,6 @@
+metric,value
+accuracy,0.94
+precision,0.8835999999999999
+recall,0.94
+f1_score,0.9109278350515464
+train_accuracy,0.965

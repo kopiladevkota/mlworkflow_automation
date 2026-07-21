@@ -151,5 +151,9 @@ export const downloadImportanceCSV = (modelId: number): Promise<Blob> => {
 
 export const getAIPipelineStatus = (taskId: string): Promise<AxiosResponse> => 
     api.get(`/ai-pipeline-status/${taskId}/`);
+export const getLLMInsights = (modelId: number): Promise<AxiosResponse> => {
+    return api.post('/llm-insights/', { model_id: modelId });
+};
+
 
 export default api;

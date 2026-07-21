@@ -1,0 +1,7 @@
+feature,importance
+device_score,0.2578284730362577
+ip_risk_score,0.19226486596045345
+transaction_amount,0.17013025670111873
+location_distance,0.13991833362833636
+account_age_days,0.12175804217597466
+transaction_time,0.11810002849785894

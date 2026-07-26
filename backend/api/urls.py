@@ -13,6 +13,7 @@ router.register(r'training-jobs', views.TrainingJobViewSet)
 urlpatterns = [
     # Router URLs
     path('', include(router.urls)),
+    path('register/', views.register_user, name='register_user'),
     
     # Training endpoints
     path('train/', views.start_training, name='start_training'),

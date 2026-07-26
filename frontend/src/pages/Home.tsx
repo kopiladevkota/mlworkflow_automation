@@ -35,13 +35,14 @@ import {
     TrendingUp as TrendingUpIcon,
     ArrowForward as ArrowForwardIcon,
     CheckCircle as CheckCircleIcon,
+    Logout as LogoutIcon,
 } from '@mui/icons-material';
 import { getProjects, getModels, getDatasets, logout } from '../api/client';
 
 interface StatCardProps {
     icon: React.ReactNode;
     title: string;
-    value: number | string;  // ← Changed to accept both number and string
+    value: number | string;
     color: string;
     onClick?: () => void;
 }
@@ -230,18 +231,59 @@ function Home() {
                         <Button color="inherit" onClick={() => handleNavigate('/predict')}>
                             Predictions
                         </Button>
+                        <Button 
+                            color="inherit" 
+                            onClick={() => window.open('http://127.0.0.1:8000/admin/', '_blank')}
+                            sx={{ color: '#ffd700' }}
+                        >
+                            ⚙️ Admin
+                        </Button>
                     </Box>
 
-                    <Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        {/* LOGOUT BUTTON */}
+                        <Button
+                            variant="outlined"
+                            color="error"
+                            size="small"
+                            onClick={handleLogout}
+                            startIcon={<LogoutIcon />}
+                            sx={{ 
+                                borderRadius: 2,
+                                textTransform: 'none',
+                                borderColor: 'rgba(255,0,0,0.3)',
+                                '&:hover': {
+                                    borderColor: 'red',
+                                    bgcolor: 'rgba(255,0,0,0.05)'
+                                },
+                                display: { xs: 'none', md: 'flex' }
+                            }}
+                        >
+                            Logout
+                        </Button>
+                        
                         <IconButton onClick={handleMenu} color="inherit">
                             <AccountCircle />
                         </IconButton>
+                        
                         <Menu
                             anchorEl={anchorEl}
                             open={Boolean(anchorEl)}
                             onClose={handleClose}
                         >
-                            <MenuItem onClick={handleLogout}>Logout</MenuItem>
+                            <MenuItem onClick={() => {
+                                handleClose();
+                                window.open('http://127.0.0.1:8000/admin/', '_blank');
+                            }}>
+                                ⚙️ Admin Panel
+                            </MenuItem>
+                            <MenuItem onClick={() => {
+                                handleClose();
+                                handleLogout();
+                            }} sx={{ color: 'error.main' }}>
+                                <LogoutIcon sx={{ mr: 1, fontSize: 18 }} />
+                                Logout
+                            </MenuItem>
                         </Menu>
                     </Box>
                 </Toolbar>

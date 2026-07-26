@@ -12,6 +12,7 @@ from django.db import models as django_models
 from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
+from django.contrib.auth.models import User
 from sklearn.metrics import (
     accuracy_score, precision_score, recall_score, f1_score,
     r2_score, mean_squared_error, classification_report
@@ -61,18 +62,51 @@ class DatasetViewSet(viewsets.ModelViewSet):
         serializer.save(uploaded_by=self.request.user)
 
 
+# backend/api/views.py - Update ModelViewSet
+
+# backend/api/views.py - Update ModelViewSet
+
 class ModelViewSet(viewsets.ModelViewSet):
     queryset = Model.objects.all()
     serializer_class = ModelSerializer
-    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+    permission_classes = [permissions.IsAuthenticated]
+    
+    def create(self, request, *args, **kwargs):
+        print("=" * 60)
+        print("🔍 MODEL CREATE DEBUG:")
+        print(f"  User: {request.user}")
+        print(f"  User authenticated: {request.user.is_authenticated}")
+        print(f"  Data: {request.data}")
+        print("=" * 60)
+        
+        # Ensure user is authenticated
+        if not request.user.is_authenticated:
+            return Response(
+                {'error': 'Authentication required'},
+                status=status.HTTP_401_UNAUTHORIZED
+            )
+        
+        # Ensure user has permission
+        if not request.user.is_staff and not request.user.is_superuser:
+            return Response(
+                {'error': 'You do not have permission to create models'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        try:
+            return super().create(request, *args, **kwargs)
+        except Exception as e:
+            print(f"❌ Error creating model: {e}")
+            return Response(
+                {'error': str(e)},
+                status=status.HTTP_400_BAD_REQUEST
+            )
     
     def perform_create(self, serializer):
-        print("=" * 50)
-        print("📊 Creating model with data:")
-        print(f"  Request data: {self.request.data}")
+        print("📊 Creating model with validated data:")
+        print(f"  Validated data: {serializer.validated_data}")
         print("=" * 50)
         serializer.save(created_by=self.request.user)
-
 
 class ExportViewSet(viewsets.ModelViewSet):
     queryset = Export.objects.all()
@@ -89,6 +123,67 @@ class TrainingJobViewSet(viewsets.ModelViewSet):
 # ============================================================================
 # TRAINING ENDPOINTS
 # ============================================================================
+
+# backend/api/views.py - Add this at the end of the file
+
+@api_view(['POST'])
+@permission_classes([permissions.AllowAny])
+def register_user(request):
+    """Register a new user"""
+    username = request.data.get('username')
+    email = request.data.get('email')
+    password = request.data.get('password')
+    password2 = request.data.get('password2')
+    
+    # Validation
+    if not username or not email or not password or not password2:
+        return Response(
+            {'detail': 'All fields are required'}, 
+            status=status.HTTP_400_BAD_REQUEST
+        )
+    
+    if password != password2:
+        return Response(
+            {'detail': 'Passwords do not match'}, 
+            status=status.HTTP_400_BAD_REQUEST
+        )
+    
+    if len(password) < 6:
+        return Response(
+            {'detail': 'Password must be at least 6 characters'}, 
+            status=status.HTTP_400_BAD_REQUEST
+        )
+    
+    # Check if user exists
+    if User.objects.filter(username=username).exists():
+        return Response(
+            {'detail': 'Username already exists'}, 
+            status=status.HTTP_400_BAD_REQUEST
+        )
+    
+    if User.objects.filter(email=email).exists():
+        return Response(
+            {'detail': 'Email already registered'}, 
+            status=status.HTTP_400_BAD_REQUEST
+        )
+    
+    # Create user
+    try:
+        user = User.objects.create_user(
+            username=username,
+            email=email,
+            password=password
+        )
+        return Response({
+            'detail': 'User created successfully',
+            'username': user.username,
+            'email': user.email
+        }, status=status.HTTP_201_CREATED)
+    except Exception as e:
+        return Response(
+            {'detail': str(e)}, 
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
 
 @api_view(['POST'])
 @permission_classes([permissions.IsAuthenticated])
@@ -154,6 +249,7 @@ def start_training(request):
         model.status = 'failed'
         model.save()
         return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
 
 
 @api_view(['POST'])

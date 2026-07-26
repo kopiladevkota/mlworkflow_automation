@@ -40,6 +40,16 @@ export const login = async (username: string, password: string): Promise<any> =>
     return response.data;
 };
 
+export const register = async (data: {
+    username: string;
+    email: string;
+    password: string;
+    password2: string;
+}): Promise<AxiosResponse> => {
+    return api.post('/register/', data);
+};
+
+
 export const logout = (): void => {
     localStorage.removeItem('access_token');
     localStorage.removeItem('refresh_token');

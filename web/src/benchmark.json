@@ -1,0 +1,143 @@
+{
+ "headline": "How it compares with other tools",
+ "reading": "Against FLAML the agent is ahead on 5, level on 1 and behind on 3. These are small tables and 3 splits, so read small gaps as ties. The claim here is similar accuracy with full transparency, not a new record.",
+ "seeds": 3,
+ "tables": [
+  {
+   "name": "Titanic survival",
+   "rows": 784,
+   "metric": "ROC AUC",
+   "scores": {
+    "AutoML Agent": 0.8811236357130077,
+    "FLAML": 0.8852746466273036,
+    "Random forest": 0.8523170513508678,
+    "Version 1": 0.8723027375201289
+   },
+   "best": [
+    "FLAML"
+   ]
+  },
+  {
+   "name": "Bank marketing (5,000 rows)",
+   "rows": 5000,
+   "metric": "ROC AUC",
+   "scores": {
+    "AutoML Agent": 0.9260721701738036,
+    "FLAML": 0.922847075750887,
+    "Random forest": 0.9121039142590867,
+    "Version 1": 0.9185530812118835
+   },
+   "best": [
+    "AutoML Agent"
+   ]
+  },
+  {
+   "name": "Bank marketing, no call duration",
+   "rows": 5000,
+   "metric": "ROC AUC",
+   "scores": {
+    "AutoML Agent": 0.7451235264302415,
+    "FLAML": 0.7368819590915777,
+    "Random forest": 0.7450928696391491,
+    "Version 1": 0.7316120567028007
+   },
+   "best": [
+    "AutoML Agent",
+    "Random forest"
+   ]
+  },
+  {
+   "name": "Breast cancer",
+   "rows": 569,
+   "metric": "ROC AUC",
+   "scores": {
+    "AutoML Agent": 0.9902166317260658,
+    "FLAML": 0.9871418588399722,
+    "Random forest": 0.9853249475890985,
+    "Version 1": 0.98298392732355
+   },
+   "best": [
+    "AutoML Agent"
+   ]
+  },
+  {
+   "name": "Wine cultivars",
+   "rows": 178,
+   "metric": "ROC AUC",
+   "scores": {
+    "AutoML Agent": 1.0,
+    "FLAML": 0.9995061728395062,
+    "Random forest": 1.0,
+    "Version 1": 1.0
+   },
+   "best": [
+    "AutoML Agent",
+    "FLAML",
+    "Random forest",
+    "Version 1"
+   ]
+  },
+  {
+   "name": "Diabetes progression",
+   "rows": 442,
+   "metric": "R²",
+   "scores": {
+    "AutoML Agent": 0.3844175797453348,
+    "FLAML": 0.31030951562123255,
+    "Random forest": 0.28172803963881304,
+    "Version 1": 0.29606425171499307
+   },
+   "best": [
+    "AutoML Agent"
+   ]
+  },
+  {
+   "name": "Diamond price (4,000 rows)",
+   "rows": 4000,
+   "metric": "R²",
+   "scores": {
+    "AutoML Agent": 0.9683048901938088,
+    "FLAML": 0.9727548891110983,
+    "Random forest": 0.9622049611988163,
+    "Version 1": 0.9690212585017322
+   },
+   "best": [
+    "FLAML"
+   ]
+  },
+  {
+   "name": "Car fuel economy",
+   "rows": 398,
+   "metric": "R²",
+   "scores": {
+    "AutoML Agent": 0.8774983928019999,
+    "FLAML": 0.873987901466351,
+    "Random forest": 0.8836818302573851,
+    "Version 1": 0.859663322499225
+   },
+   "best": [
+    "Random forest"
+   ]
+  },
+  {
+   "name": "Restaurant tips",
+   "rows": 243,
+   "metric": "R²",
+   "scores": {
+    "AutoML Agent": 0.3578147928769337,
+    "FLAML": 0.44302892434988195,
+    "Random forest": 0.5069174611865012,
+    "Version 1": 0.43902245033515674
+   },
+   "best": [
+    "Random forest"
+   ]
+  }
+ ],
+ "wins": {
+  "AutoML Agent": 2.2222222222222223,
+  "FLAML": 2.2037037037037037,
+  "Random forest": 2.7777777777777777,
+  "Version 1": 2.7962962962962963
+ }
+}

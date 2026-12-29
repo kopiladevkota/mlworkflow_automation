@@ -1,0 +1,91 @@
+# Kubernetes: stateless API and workers that scale by themselves.
+# Before applying: push your image, create the secret (see docs/DEPLOYMENT.md), and point the secret at managed
+# PostgreSQL, Redis and S3-compatible storage. Pods keep no state.
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: automl-api, labels: { app: automl-api } }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: automl-api } }
+  template:
+    metadata: { labels: { app: automl-api } }
+    spec:
+      securityContext: { runAsNonRoot: true, runAsUser: 10001 }
+      containers:
+        - name: api
+          image: ghcr.io/kopiladevkota/automl-agent:latest
+          ports: [{ containerPort: 8000 }]
+          envFrom: [{ secretRef: { name: automl } }]
+          resources: { requests: { cpu: 250m, memory: 512Mi }, limits: { memory: 2Gi } }
+          readinessProbe: { httpGet: { path: /health/ready, port: 8000 }, periodSeconds: 5 }
+          livenessProbe: { httpGet: { path: /health/live, port: 8000 }, periodSeconds: 20, failureThreshold: 5 }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: automl-api }
+spec: { selector: { app: automl-api }, ports: [{ port: 80, targetPort: 8000 }] }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: { name: automl-api }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: automl-api }
+  minReplicas: 2
+  maxReplicas: 20
+  metrics: [{ type: Resource, resource: { name: cpu, target: { type: Utilization, averageUtilization: 65 } } }]
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: { name: automl-api }
+spec: { minAvailable: 1, selector: { matchLabels: { app: automl-api } } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: automl-worker, labels: { app: automl-worker } }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: automl-worker } }
+  template:
+    metadata: { labels: { app: automl-worker } }
+    spec:
+      # Longer than the hard limit on a job, so scaling down never kills one half-way.
+      terminationGracePeriodSeconds: 1600
+      securityContext: { runAsNonRoot: true, runAsUser: 10001 }
+      containers:
+        - name: worker
+          image: ghcr.io/kopiladevkota/automl-agent:latest
+          command: [celery, -A, automl_server.queue, worker, -Q, "small,large", -c, "1", -l, info]
+          envFrom: [{ secretRef: { name: automl } }]
+          resources: { requests: { cpu: "1", memory: 2Gi }, limits: { memory: 4Gi } }
+---
+# Scales workers with the length of the queue. Needs KEDA (https://keda.sh).
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata: { name: automl-worker }
+spec:
+  scaleTargetRef: { name: automl-worker }
+  minReplicaCount: 1
+  maxReplicaCount: 30
+  triggers:
+    - type: redis
+      metadata: { address: automl-redis:6379, listName: small, listLength: "2" }
+    - type: redis
+      metadata: { address: automl-redis:6379, listName: large, listLength: "1" }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: automl-scheduler, labels: { app: automl-scheduler } }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: automl-scheduler } }
+  template:
+    metadata: { labels: { app: automl-scheduler } }
+    spec:
+      securityContext: { runAsNonRoot: true, runAsUser: 10001 }
+      containers:
+        - name: beat
+          image: ghcr.io/kopiladevkota/automl-agent:latest
+          command: [celery, -A, automl_server.queue, beat, -l, info, -s, /tmp/beat]
+          envFrom: [{ secretRef: { name: automl } }]
+          resources: { requests: { cpu: 50m, memory: 128Mi }, limits: { memory: 512Mi } }

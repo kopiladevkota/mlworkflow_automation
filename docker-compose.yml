@@ -1,61 +1,70 @@
-version: '3.8'
+# The whole server edition on one machine:  make env && docker compose up --build
+# Add capacity with:                        docker compose up -d --scale api=3 --scale worker=4
+name: automl-agent
+
+x-app: &app
+  build: .
+  image: automl-agent
+  env_file: .env
+  restart: unless-stopped
+  environment: &env
+    DATABASE_URLS: postgresql+psycopg2://automl:${POSTGRES_PASSWORD:?run make env first}@db0/automl,postgresql+psycopg2://automl:${POSTGRES_PASSWORD}@db1/automl
+    REDIS_URL: redis://redis:6379/0
+    STORAGE_URL: /data
+    CORS_ORIGINS: http://localhost:8501
+  volumes: [files:/data]
+  depends_on:
+    db0: { condition: service_healthy }
+    db1: { condition: service_healthy }
+    redis: { condition: service_healthy }
+
+x-db: &db
+  image: postgres:17-alpine
+  restart: unless-stopped
+  environment: { POSTGRES_USER: automl, POSTGRES_DB: automl, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}" }
+  healthcheck: { test: [CMD-SHELL, pg_isready -U automl], interval: 5s, retries: 12 }
 
 services:
-  db:
-    image: postgres:15
-    environment:
-      POSTGRES_DB: automl_db
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: password
-    ports:
-      - "5432:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
+  gateway: # spreads requests over every api copy
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["8000:8000"]
+    volumes: ["./deploy/Caddyfile:/etc/caddy/Caddyfile:ro"]
+    depends_on: { api: { condition: service_healthy } }
+
+  api:
+    <<: *app
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://localhost:8000/health/ready')"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  worker:
+    <<: *app
+    command: celery -A automl_server.queue worker -Q small,large -c 1 -l info
+    deploy: { resources: { limits: { memory: 4g } } }
+
+  scheduler: # exactly one: it asks for expired data to be deleted
+    <<: *app
+    command: celery -A automl_server.queue beat -l info -s /tmp/beat
+
+  ui:
+    <<: *app
+    command: streamlit run ui/app.py --server.address 0.0.0.0 --server.port 8501
+    environment: { API_URL: http://gateway:8000 }
+    ports: ["8501:8501"]
+    volumes: []
+    depends_on: [gateway]
 
   redis:
-    image: redis:7-alpine
-    ports:
-      - "6379:6379"
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: redis-server --appendonly yes --maxmemory 512mb --maxmemory-policy noeviction
+    volumes: [queue:/data]
+    healthcheck: { test: [CMD, redis-cli, ping], interval: 5s, retries: 12 }
 
-  backend:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-    command: python manage.py runserver 0.0.0.0:8000
-    volumes:
-      - ./backend:/app
-    ports:
-      - "8000:8000"
-    environment:
-      - DB_NAME=automl_db
-      - DB_USER=postgres
-      - DB_PASSWORD=password
-      - DB_HOST=db
-      - DB_PORT=5432
-      - CELERY_BROKER_URL=redis://redis:6379/0
-      - CELERY_RESULT_BACKEND=redis://redis:6379/1
-    depends_on:
-      - db
-      - redis
+  db0: { <<: *db, volumes: [shard0:/var/lib/postgresql/data] }
+  db1: { <<: *db, volumes: [shard1:/var/lib/postgresql/data] }
 
-  celery:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-    command: celery -A automl_backend worker --loglevel=info
-    volumes:
-      - ./backend:/app
-    environment:
-      - DB_NAME=automl_db
-      - DB_USER=postgres
-      - DB_PASSWORD=password
-      - DB_HOST=db
-      - DB_PORT=5432
-      - CELERY_BROKER_URL=redis://redis:6379/0
-      - CELERY_RESULT_BACKEND=redis://redis:6379/1
-    depends_on:
-      - db
-      - redis
-
-volumes:
-  postgres_data:
+volumes: { files: , queue: , shard0: , shard1: }

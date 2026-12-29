@@ -1,0 +1,12 @@
+:8000 {
+	reverse_proxy {
+		dynamic a api 8000 {
+			refresh 5s
+		}
+		lb_policy least_conn
+		flush_interval -1
+	}
+	request_body {
+		max_size 1100MB
+	}
+}

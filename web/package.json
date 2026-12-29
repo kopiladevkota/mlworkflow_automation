@@ -1,0 +1,32 @@
+{
+  "name": "automl-agent-web",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "author": "Kopila Devkota",
+  "license": "MIT",
+  "scripts": {
+    "runtime": "node scripts/fetch-runtime.mjs",
+    "engine": "node scripts/pack-engine.mjs",
+    "dev": "npm run runtime && npm run engine && vite",
+    "build": "npm run runtime && npm run engine && tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "playwright test"
+  },
+  "dependencies": {
+    "@fontsource-variable/jetbrains-mono": "^6.0.1",
+    "@fontsource-variable/schibsted-grotesk": "^6.0.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "fflate": "^0.8.4",
+    "pyodide": "^314.0.8",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

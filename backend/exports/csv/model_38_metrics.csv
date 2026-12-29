@@ -1,7 +1,0 @@
-metric,value
-best_model,Gradient Boosting
-accuracy,0.58
-precision,0.5438228438228438
-recall,0.58
-f1_score,0.559043659043659
-train_accuracy,1.0

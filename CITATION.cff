@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: If you use this software, please cite it as below.
+title: "AutoML Agent: glass-box, conversational AutoML that runs in the browser"
+type: software
+authors:
+  - family-names: Devkota
+    given-names: Kopila
+version: 2.0.0
+license: MIT
